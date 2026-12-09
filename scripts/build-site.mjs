@@ -1,6 +1,6 @@
 import {mkdir,writeFile,readFile,cp} from 'node:fs/promises';
 import {pages,repository} from '../site/content.mjs';
-const base='https://shibaweidu.github.io/claude-cn-assistant/';
+const base='https://shibaweidu.github.io/claude-desktop-zh-cn/';
 const out=new URL('../site-dist/',import.meta.url);
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 await mkdir(out,{recursive:true});await mkdir(new URL('assets/',out),{recursive:true});

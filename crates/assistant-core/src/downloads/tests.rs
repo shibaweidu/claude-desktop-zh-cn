@@ -59,7 +59,7 @@ fn mirror_identity_and_channel_changes_are_validated() {
     assert!(config
         .user_agent()
         .unwrap()
-        .contains("https://github.com/shibaweidu/claude-cn-assistant"));
+        .contains("https://github.com/shibaweidu/claude-desktop-zh-cn"));
     assert!(ChannelConfig {
         accelerated: true,
         repository: REPO.into()

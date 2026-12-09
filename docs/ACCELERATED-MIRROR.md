@@ -1,9 +1,9 @@
 # 公益加速接入
 
-2026-11-28 接入。客户端公开仓库为 https://github.com/shibaweidu/claude-cn-assistant ，源码和 AGPL-3.0-only 许可证已公开。
+2026-11-28 接入。客户端公开仓库为 https://github.com/shibaweidu/claude-desktop-zh-cn ，源码和 AGPL-3.0-only 许可证已公开。
 
 - 默认访问 https://claudeapp.agentsmirror.com/latest/manifest、/latest/checksums 和对应平台公开安装包入口。
-- User-Agent：ClaudeCnAssistant/0.1.0 (+https://github.com/shibaweidu/claude-cn-assistant; open-source-noncommercial)。
+- User-Agent：ClaudeCnAssistant/0.1.0 (+https://github.com/shibaweidu/claude-desktop-zh-cn; open-source-noncommercial)。
 - 跟随公开路由返回的 HTTPS 存储重定向，不硬编码底层存储地址。拒绝明文、IP literal、本地主机、带用户凭据和非 443 端口跳转。
 - 自动检查六小时，手动操作有冷却；403/429 不伪造请求特征或更换子域继续请求。
 - 加速仅提供 latest；清单 SHA256、安装包声明哈希与最终文件 SHA256 必须一致。发布切换导致不一致时停止，由用户重新检查版本。

@@ -4,10 +4,10 @@
 
 Claude Desktop Chinese localization & update assistant for Windows and macOS (preview).
 
-[使用教程](https://shibaweidu.github.io/claude-cn-assistant/) · [下载预览版](https://github.com/shibaweidu/claude-cn-assistant/releases) · [常见问题](https://shibaweidu.github.io/claude-cn-assistant/faq/) · [报告问题](https://github.com/shibaweidu/claude-cn-assistant/issues/new/choose)
+[使用教程](https://shibaweidu.github.io/claude-desktop-zh-cn/) · [下载预览版](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) · [常见问题](https://shibaweidu.github.io/claude-desktop-zh-cn/faq/) · [报告问题](https://github.com/shibaweidu/claude-desktop-zh-cn/issues/new/choose)
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![macOS build](https://github.com/shibaweidu/claude-cn-assistant/actions/workflows/macos.yml/badge.svg)](https://github.com/shibaweidu/claude-cn-assistant/actions/workflows/macos.yml)
+[![macOS build](https://github.com/shibaweidu/claude-desktop-zh-cn/actions/workflows/macos.yml/badge.svg)](https://github.com/shibaweidu/claude-desktop-zh-cn/actions/workflows/macos.yml)
 
 ![Claude Desktop 汉化助手界面预览](docs/images/assistant-preview.png)
 
@@ -26,14 +26,14 @@ Claude Desktop Chinese localization & update assistant for Windows and macOS (pr
 
 ## 下载与平台支持
 
-当前版本：**0.2.0 预览版**。前往 [Releases](https://github.com/shibaweidu/claude-cn-assistant/releases) 下载对应架构，校验同页的 `SHA256SUMS.txt`。
+当前版本：**0.2.0 预览版**。前往 [Releases](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) 下载对应架构，校验同页的 `SHA256SUMS.txt`。
 
 | 平台 | 助手与汉化 | 验证范围 | 教程 |
 | --- | --- | --- | --- |
-| Windows x64 | 预览版 | 已实测镜像包检查、中文副本制作与启动注入；完整覆盖不保证 | [Windows 教程](https://shibaweidu.github.io/claude-cn-assistant/windows/) |
-| macOS Apple Silicon | 预览版 | 原生自动化测试与打包通过；真实 Claude 完整流程待验收 | [Mac 教程](https://shibaweidu.github.io/claude-cn-assistant/macos/) |
-| macOS Intel | 预览版 | 原生自动化测试与打包通过；真实 Claude 完整流程待验收 | [Mac 教程](https://shibaweidu.github.io/claude-cn-assistant/macos/) |
-| Linux / Windows ARM64 助手 | 暂不提供 | 可下载镜像中的对应客户端包，不代表助手或汉化已适配 | [兼容性](https://shibaweidu.github.io/claude-cn-assistant/compatibility/) |
+| Windows x64 | 预览版 | 已实测镜像包检查、中文副本制作与启动注入；完整覆盖不保证 | [Windows 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/windows/) |
+| macOS Apple Silicon | 预览版 | 原生自动化测试与打包通过；真实 Claude 完整流程待验收 | [Mac 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/macos/) |
+| macOS Intel | 预览版 | 原生自动化测试与打包通过；真实 Claude 完整流程待验收 | [Mac 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/macos/) |
+| Linux / Windows ARM64 助手 | 暂不提供 | 可下载镜像中的对应客户端包，不代表助手或汉化已适配 | [兼容性](https://shibaweidu.github.io/claude-desktop-zh-cn/compatibility/) |
 
 启动中文副本需要 **Node.js 22 或更新版本**。macOS 助手尚未做 Apple 公证。当前只处理 `ion-dist.asar` 布局；其他布局会停止处理。
 
@@ -53,7 +53,7 @@ Windows 更新交由系统安装器完成；macOS 更新安装到当前用户的
 
 ### 为什么还有英文？
 
-词表不覆盖所有版本和功能。Claude 6.28899.6 的英文主词表中仍存在未覆盖的键；不能把“与上游词表一致”理解为“全部翻译”。详见[兼容性说明](https://shibaweidu.github.io/claude-cn-assistant/compatibility/)。
+词表不覆盖所有版本和功能。Claude 6.28899.6 的英文主词表中仍存在未覆盖的键；不能把“与上游词表一致”理解为“全部翻译”。详见[兼容性说明](https://shibaweidu.github.io/claude-desktop-zh-cn/compatibility/)。
 
 ### 自动更新会直接关闭 Claude 吗？
 
@@ -61,9 +61,9 @@ Windows 更新交由系统安装器完成；macOS 更新安装到当前用户的
 
 ### 更新后中文版为什么还是旧版？
 
-原版安装和中文副本分别管理。更新原版不会替换现有中文副本，请重新制作。更新后自动重建偏好尚未执行。[更新教程](https://shibaweidu.github.io/claude-cn-assistant/update/)
+原版安装和中文副本分别管理。更新原版不会替换现有中文副本，请重新制作。更新后自动重建偏好尚未执行。[更新教程](https://shibaweidu.github.io/claude-desktop-zh-cn/update/)
 
-更多问题：[启动失败、签名检查、下载中断和恢复](https://shibaweidu.github.io/claude-cn-assistant/troubleshooting/)。
+更多问题：[启动失败、签名检查、下载中断和恢复](https://shibaweidu.github.io/claude-desktop-zh-cn/troubleshooting/)。
 
 ## 从源码运行
 

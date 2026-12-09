@@ -1,6 +1,6 @@
 # 仓库与搜索可见度维护
 
-已采用产品名称「Claude Desktop 汉化助手」，保留仓库地址 `shibaweidu/claude-cn-assistant`，避免破坏镜像 User-Agent、历史链接和下载来源标识。
+已采用产品名称「Claude Desktop 汉化助手」，使用仓库地址 `shibaweidu/claude-desktop-zh-cn`，已同步更新镜像 User-Agent、文档链接和下载来源标识。
 
 ## 已落地
 
@@ -14,7 +14,7 @@
 ## 后续维护
 
 1. 通过具有网站管理权限的 Google Search Console / Bing Webmaster Tools 账号添加站点并完成验证。可用的具体验证方式以平台当前界面为准；若采用 HTML 验证文件或 meta 标签，将平台给出的精确值加入站点，不生成假的验证码。
-2. 站点地址：`https://shibaweidu.github.io/claude-cn-assistant/`；sitemap：`https://shibaweidu.github.io/claude-cn-assistant/sitemap.xml`。
+2. 站点地址：`https://shibaweidu.github.io/claude-desktop-zh-cn/`；sitemap：`https://shibaweidu.github.io/claude-desktop-zh-cn/sitemap.xml`。
 3. 在站长平台检查索引覆盖、抓取错误、搜索曝光、查询词与点击率。站点可访问和提交 sitemap 都不等于已收录，也不能保证搜索排名。
 4. 发布新版本时更新 CHANGELOG、平台要求、兼容实测和已知限制。兼容性证据需要区分自动化测试、包结构检查和真实客户端界面验收。
 5. 有真实使用反馈后，再按目标社区或 Awesome 列表规则提交教程。不要自动群发、刷 Star、购买外链或批量生成同质页面。

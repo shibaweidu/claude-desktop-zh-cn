@@ -12,7 +12,7 @@ Claude Desktop 汉化助手：独立中文副本、指定镜像下载与更新�
 
 打开助手 → 检测本机原版或从指定镜像安装 → 制作中文副本 → 启动中文版。原版更新后需重新制作中文副本。
 
-[平台教程与 FAQ](https://shibaweidu.github.io/claude-cn-assistant/) · [兼容性说明](https://shibaweidu.github.io/claude-cn-assistant/compatibility/)
+[平台教程与 FAQ](https://shibaweidu.github.io/claude-desktop-zh-cn/) · [兼容性说明](https://shibaweidu.github.io/claude-desktop-zh-cn/compatibility/)
 
 ## 预览版范围
 

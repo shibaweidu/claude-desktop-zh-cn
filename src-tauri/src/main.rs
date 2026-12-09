@@ -14,7 +14,7 @@ fn configure_download_channel(
     downloads
         .configure_channel(assistant_core::downloads::ChannelConfig {
             accelerated,
-            repository: "https://github.com/shibaweidu/claude-cn-assistant".into(),
+            repository: "https://github.com/shibaweidu/claude-desktop-zh-cn".into(),
         })
         .map_err(err)
 }

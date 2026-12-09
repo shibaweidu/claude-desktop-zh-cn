@@ -27,7 +27,7 @@ impl Default for ChannelConfig {
     fn default() -> Self {
         Self {
             accelerated: true,
-            repository: "https://github.com/shibaweidu/claude-cn-assistant".into(),
+            repository: "https://github.com/shibaweidu/claude-desktop-zh-cn".into(),
         }
     }
 }

@@ -1,4 +1,4 @@
-export const repository = 'https://github.com/shibaweidu/claude-cn-assistant';
+export const repository = 'https://github.com/shibaweidu/claude-desktop-zh-cn';
 export const pages = [
   {slug:'',title:'Claude Desktop 汉化助手｜中文界面、镜像下载与更新',description:'Claude Desktop 图形化汉化助手，提供独立中文副本、指定镜像下载、断点续传、更新确认和备份恢复。支持 Windows，提供 Apple Silicon 与 Intel Mac 预览版。',label:'首页',body:`
     <section class="hero"><div class="hero-copy"><p class="release">0.2.0 · 开源预览版</p><h1>Claude Desktop<br>汉化助手</h1><p class="lede">从下载、更新，到熟悉的中文界面。<br>在一个桌面助手里完成。</p><div class="actions"><a class="button primary" href="${repository}/releases">下载预览版 <span aria-hidden="true">↗</span></a><a class="button" href="windows/">开始使用</a></div><p class="fine">Windows · macOS 预览版 · 启动中文版需要 Node.js 22+</p></div><figure class="preview"><img src="assets/assistant-preview.png" width="1440" height="1000" alt="Claude Desktop 汉化助手的浏览器预览：侧栏包含下载与更新、界面汉化、备份与恢复"><figcaption>界面预览 · 示例状态，不代表安装验收结果</figcaption></figure></section>

@@ -11,7 +11,7 @@ function compare(a:string,b:string):number|null {
 }
 export class DownloadUI {
   install:InstallUI;
-  data:DownloadState={channel:{accelerated:true,repository:'https://github.com/shibaweidu/claude-cn-assistant'},release:null,task:null,lastError:null,retryAt:0,stale:false};
+  data:DownloadState={channel:{accelerated:true,repository:'https://github.com/shibaweidu/claude-desktop-zh-cn'},release:null,task:null,lastError:null,retryAt:0,stale:false};
   checking=false;
   working=false;
   error='';

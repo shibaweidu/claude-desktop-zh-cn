@@ -1,6 +1,7 @@
 import {invoke, isTauri} from '@tauri-apps/api/core';
 import {listen} from '@tauri-apps/api/event';
 export const desktop = isTauri();
+export interface AssistantUpdate {currentVersion:string;latestVersion:string;available:boolean}
 export interface Settings {schemaVersion:number;dark:boolean;auto:boolean;rebuild:boolean;localized:boolean;sourcePath:string|null}
 export interface Installation {path:string;version:string;architecture:string;kind:string;layout:string}
 export interface Snapshot {settings:Settings;installations:Installation[];selected:Installation|null;running:boolean;warnings:string[];dataDir:string;platform:string}
@@ -20,7 +21,8 @@ export const bridge = {
   select:()=>invoke<Settings|null>('select_source_installation'),
   launch:()=>invoke<void>('launch_official'),
   openData:()=>invoke<void>('open_data_directory'),
-  openLink:(kind:'source'|'release'|'kaola')=>invoke<void>('open_project_link',{kind}),
+  openLink:(kind:'source'|'release'|'kaola'|'project'|'assistant-release')=>invoke<void>('open_project_link',{kind}),
+  assistantUpdate:()=>invoke<AssistantUpdate>('check_assistant_update'),
   channel:(accelerated:boolean)=>invoke<DownloadState>('configure_download_channel',{accelerated}),
   downloads:()=>invoke<DownloadState>('get_download_state'),
   checkRelease:(manual:boolean)=>invoke<DownloadState>('check_release',{manual}),

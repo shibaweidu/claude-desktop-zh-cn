@@ -7,6 +7,12 @@ use assistant_core::{Settings, Snapshot};
 use std::sync::{Arc, Mutex};
 use tauri::Emitter;
 #[tauri::command]
+async fn check_assistant_update(
+    updater: tauri::State<'_, assistant_core::self_update::SelfUpdater>,
+) -> Result<assistant_core::self_update::UpdateInfo, String> {
+    updater.check().await
+}
+#[tauri::command]
 fn configure_download_channel(
     accelerated: bool,
     downloads: tauri::State<'_, Arc<Downloads>>,
@@ -371,6 +377,8 @@ fn open_project_link(kind: String) -> Result<(), String> {
     let url = match kind.as_str() {
         "release" => "https://github.com/Wangnov/claude-app-mirror/releases/latest",
         "source" => "https://github.com/Wangnov/claude-app-mirror",
+        "project" => assistant_core::self_update::REPOSITORY,
+        "assistant-release" => assistant_core::self_update::RELEASE_PAGE,
         "kaola" => "https://www.appkaola.com",
         _ => return Err("链接不在允许列表中".into()),
     };
@@ -389,6 +397,7 @@ fn main() {
             .expect("无法初始化下载服务"),
     );
     tauri::Builder::default()
+        .manage(assistant_core::self_update::SelfUpdater::new().expect("无法初始化助手更新服务"))
         .manage(Arc::new(
             Installer::new(assistant_core::data_dir().expect("无法获取应用目录"))
                 .expect("无法初始化安装协调服务"),
@@ -400,6 +409,7 @@ fn main() {
         ))
         .invoke_handler(tauri::generate_handler![
             get_app_snapshot,
+            check_assistant_update,
             update_settings,
             select_source_installation,
             launch_official,

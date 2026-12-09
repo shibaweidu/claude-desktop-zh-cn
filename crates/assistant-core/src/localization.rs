@@ -292,6 +292,7 @@ ConvertTo-Json -InputObject $paths -Compress
             .try_lock()
             .map_err(|_| anyhow::anyhow!("另一项汉化操作正在进行"))?;
         self.cancel.store(false, Ordering::Release);
+        self.retire_unstarted_transaction()?;
         self.ensure_no_transaction()?;
         let snapshot = crate::snapshot(&self.root)?;
         let source = snapshot.selected.context("请先选择一个有效的原版安装")?;

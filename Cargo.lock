@@ -71,10 +71,11 @@ dependencies = [
 
 [[package]]
 name = "assistant-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "reqwest 0.12.28",
+ "semver",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -574,7 +575,7 @@ dependencies = [
 
 [[package]]
 name = "claude-cn-assistant"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "assistant-core",
  "rfd",

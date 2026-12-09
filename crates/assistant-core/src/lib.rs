@@ -5,6 +5,7 @@ pub mod installation;
 mod ion_asar;
 pub mod localization;
 pub mod macos;
+pub mod self_update;
 use serde::{Deserialize, Serialize};
 use std::{
     fs,

@@ -26,7 +26,9 @@ Claude Desktop Chinese localization & update assistant for Windows and macOS (pr
 
 ## 下载与平台支持
 
-当前版本：**0.2.0 预览版**。前往 [Releases](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) 下载对应架构，校验同页的 `SHA256SUMS.txt`。
+助手启动后及运行期间每 6 小时自动检查本项目的正式版更新；有新版会提示前往发布页升级。旧版 0.2.0 用户需先手动升级一次，本地配置与汉化副本保留。
+
+当前版本：**0.2.1 正式版**。前往 [Releases](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) 下载对应架构，校验同页的 `SHA256SUMS.txt`。
 
 | 平台 | 助手与汉化 | 验证范围 | 教程 |
 | --- | --- | --- | --- |

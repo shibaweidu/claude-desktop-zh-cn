@@ -92,6 +92,36 @@ impl Localizer {
     fn transaction_path(&self) -> PathBuf {
         self.root.join("localization-transaction.json")
     }
+    // Only retire a plan when the old copy has not moved. This never moves or
+    // deletes application files, so it is safe before the running-app prompt.
+    pub(super) fn retire_unstarted_transaction(&self) -> Result<()> {
+        if !self.transaction_path().exists() {
+            return Ok(());
+        }
+        let mut tx: Transaction = serde_json::from_slice(&fs::read(self.transaction_path())?)
+            .context("事务记录损坏，请保留数据目录进行检查")?;
+        if tx.phase != "planned" || !tx.had_current {
+            return Ok(());
+        }
+        let (source, backup) = transaction_paths(&self.root, &tx)?;
+        no_links(&self.root)?;
+        no_links(&self.root.join("backups"))?;
+        if !source.exists() || !self.root.join("managed").exists() {
+            return Ok(());
+        }
+        // symlink_metadata also detects dangling links at the backup target.
+        match fs::symlink_metadata(&backup) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+            Ok(_) => return Ok(()),
+        }
+        no_links(&source)?;
+        // Retiring an untouched plan does not launch the old scripts. An
+        // assistant upgrade may have changed them; rebuilding must remain possible.
+        self.validate_copy_files(&self.root.join("managed"))?;
+        tx.phase = "rolledBack".into();
+        atomic(&self.transaction_path(), &tx)
+    }
     pub(super) fn ensure_no_transaction(&self) -> Result<()> {
         if !self.transaction_path().exists() {
             return Ok(());
@@ -105,6 +135,17 @@ impl Localizer {
         Ok(())
     }
     pub(super) fn validate_copy(&self, dir: &Path) -> Result<LocalState> {
+        let state = self.validate_copy_files(dir)?;
+        for (name, expected) in SCRIPTS {
+            ensure!(
+                fs::read(dir.join("cn-runtime").join(name))? == *expected,
+                "副本脚本版本不匹配，请重新制作"
+            );
+        }
+        Ok(state)
+    }
+    // File integrity only: callers must use validate_copy before activating a copy.
+    fn validate_copy_files(&self, dir: &Path) -> Result<LocalState> {
         no_links(dir)?;
         ensure!(dir.is_dir(), "副本目录不存在");
         // 校验完整目录树，防止 resources 或 cn-runtime 经链接跳出管理目录。
@@ -137,12 +178,6 @@ impl Localizer {
             crate::macos::verify_copy(bundle)?;
             #[cfg(not(target_os = "macos"))]
             let _ = bundle;
-        }
-        for (name, expected) in SCRIPTS {
-            ensure!(
-                fs::read(dir.join("cn-runtime").join(name))? == *expected,
-                "副本脚本版本不匹配，请重新制作"
-            );
         }
         crate::ion_asar::verify_ion_asar(&layout.resources.join("ion-dist.asar"))?;
         receipt.stage = "prepared".into();
@@ -180,7 +215,15 @@ impl Localizer {
         }
         atomic(&self.transaction_path(), &tx)?;
         if tx.had_current {
-            fs::rename(&current, backup).context("无法备份旧副本，未替换当前副本")?;
+            if let Err(error) = fs::rename(&current, backup) {
+                self.retire_unstarted_transaction()
+                    .context("旧副本移动失败，且无法自动结束切换记录，请到备份与恢复检查")?;
+                self.ensure_no_transaction()
+                    .context("无法确认旧副本位置，请到备份与恢复检查")?;
+                return Err(error).context(
+                    "旧副本被占用或没有移动权限，未替换当前副本；已自动结束本次切换。请退出 Claude 后重试；若仍失败，请检查目录权限或安全软件",
+                );
+            }
         }
         tx.phase = "oldMoved".into();
         atomic(&self.transaction_path(), &tx)?;
@@ -490,6 +533,175 @@ mod tests {
             serde_json::to_vec(&state).unwrap(),
         )
         .unwrap();
+    }
+    #[test]
+    fn outdated_scripts_allow_rebuilding_but_not_activation() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let svc = Localizer::new(root.into()).unwrap();
+        fs::create_dir(root.join("backups")).unwrap();
+        copy_fixture(root, &root.join("managed"), "1.0");
+        let old_script = root.join("managed/cn-runtime").join(SCRIPTS[0].0);
+        fs::write(&old_script, b"old runtime script").unwrap();
+        let source = format!("staging-{}", uuid::Uuid::new_v4());
+        copy_fixture(root, &root.join(&source), "2.0");
+        let backup = format!("backups/{}", uuid::Uuid::new_v4());
+        atomic(
+            &svc.transaction_path(),
+            &Transaction {
+                source: source.clone(),
+                backup: backup.clone(),
+                phase: "planned".into(),
+                had_current: true,
+            },
+        )
+        .unwrap();
+        svc.retire_unstarted_transaction().unwrap();
+        svc.ensure_no_transaction().unwrap();
+        assert!(svc.use_current().is_err());
+        assert_eq!(fs::read(old_script).unwrap(), b"old runtime script");
+        svc.switch_directories(&root.join(source), &root.join(&backup))
+            .unwrap();
+        assert_eq!(svc.use_current().unwrap().source_version, "2.0");
+        assert!(svc.validate_copy(&root.join(backup)).is_err());
+    }
+    #[test]
+    fn unstarted_plan_is_retired_without_moving_either_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let svc = Localizer::new(root.into()).unwrap();
+        fs::create_dir(root.join("backups")).unwrap();
+        copy_fixture(root, &root.join("managed"), "1.0");
+        let source = format!("staging-{}", uuid::Uuid::new_v4());
+        copy_fixture(root, &root.join(&source), "2.0");
+        let backup = format!("backups/{}", uuid::Uuid::new_v4());
+        atomic(
+            &svc.transaction_path(),
+            &Transaction {
+                source: source.clone(),
+                backup: backup.clone(),
+                phase: "planned".into(),
+                had_current: true,
+            },
+        )
+        .unwrap();
+        svc.retire_unstarted_transaction().unwrap();
+        svc.ensure_no_transaction().unwrap();
+        assert_eq!(
+            svc.validate_copy(&root.join("managed"))
+                .unwrap()
+                .source_version,
+            "1.0"
+        );
+        assert_eq!(
+            svc.validate_copy(&root.join(&source))
+                .unwrap()
+                .source_version,
+            "2.0"
+        );
+        assert!(!root.join(&backup).exists());
+        // A later attempt can now complete normally.
+        svc.switch_directories(&root.join(source), &root.join(backup))
+            .unwrap();
+        assert_eq!(svc.use_current().unwrap().source_version, "2.0");
+    }
+    #[test]
+    fn automatic_retirement_preserves_ambiguous_or_invalid_transactions() {
+        for case in [
+            "backup-present",
+            "source-missing",
+            "current-missing",
+            "damaged",
+            "unsafe",
+            "oldMoved",
+            "first-install",
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            let svc = Localizer::new(root.into()).unwrap();
+            fs::create_dir(root.join("backups")).unwrap();
+            let source = format!("staging-{}", uuid::Uuid::new_v4());
+            let backup = format!("backups/{}", uuid::Uuid::new_v4());
+            if case != "current-missing" {
+                copy_fixture(root, &root.join("managed"), "1.0");
+            }
+            if case != "source-missing" {
+                copy_fixture(root, &root.join(&source), "2.0");
+            }
+            if case == "backup-present" {
+                copy_fixture(root, &root.join(&backup), "0.9");
+            }
+            if case == "damaged" {
+                fs::write(root.join("managed/Claude.exe"), b"damaged").unwrap();
+            }
+            atomic(
+                &svc.transaction_path(),
+                &Transaction {
+                    source: if case == "unsafe" {
+                        "../outside".into()
+                    } else {
+                        source.clone()
+                    },
+                    backup,
+                    phase: if case == "oldMoved" {
+                        "oldMoved"
+                    } else {
+                        "planned"
+                    }
+                    .into(),
+                    had_current: case != "first-install",
+                },
+            )
+            .unwrap();
+            let before = fs::read(svc.transaction_path()).unwrap();
+            let _ = svc.retire_unstarted_transaction();
+            assert_eq!(fs::read(svc.transaction_path()).unwrap(), before, "{case}");
+            assert!(svc.ensure_no_transaction().is_err(), "{case}");
+            assert_eq!(
+                root.join(&source).exists(),
+                case != "source-missing",
+                "{case}"
+            );
+            assert_eq!(
+                root.join("managed").exists(),
+                case != "current-missing",
+                "{case}"
+            );
+        }
+    }
+    #[cfg(windows)]
+    #[test]
+    fn locked_current_directory_does_not_leave_a_pending_transaction() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let svc = Localizer::new(root.into()).unwrap();
+        fs::create_dir(root.join("backups")).unwrap();
+        copy_fixture(root, &root.join("managed"), "1.0");
+        let source = root.join(format!("staging-{}", uuid::Uuid::new_v4()));
+        copy_fixture(root, &source, "2.0");
+        let backup = root.join("backups").join(uuid::Uuid::new_v4().to_string());
+        // Allow reads/writes but deny FILE_SHARE_DELETE to reproduce a locked folder.
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(3)
+            .custom_flags(0x02000000)
+            .open(root.join("managed"))
+            .unwrap();
+        let error = svc.switch_directories(&source, &backup).unwrap_err();
+        assert!(format!("{error:#}").contains("已自动结束本次切换"));
+        svc.ensure_no_transaction().unwrap();
+        assert!(source.exists());
+        assert!(!backup.exists());
+        assert_eq!(
+            svc.validate_copy(&root.join("managed"))
+                .unwrap()
+                .source_version,
+            "1.0"
+        );
+        drop(lock);
+        svc.switch_directories(&source, &backup).unwrap();
+        assert_eq!(svc.use_current().unwrap().source_version, "2.0");
     }
     #[test]
     fn first_install_interruption_can_commit_verified_staging() {

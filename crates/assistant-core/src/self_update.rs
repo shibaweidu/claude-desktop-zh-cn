@@ -3,6 +3,8 @@ use anyhow::{ensure, Context, Result};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
+mod install;
+pub use install::{mark_ready, run_helper_if_requested, UpdateProgress};
 
 pub const REPOSITORY: &str = "https://github.com/shibaweidu/claude-desktop-zh-cn";
 pub const RELEASE_PAGE: &str = "https://github.com/shibaweidu/claude-desktop-zh-cn/releases/latest";
@@ -22,6 +24,8 @@ struct Release {
     tag_name: String,
     draft: bool,
     prerelease: bool,
+    #[serde(default)]
+    assets: Vec<install::Asset>,
 }
 fn parse_release(body: &[u8], current: &str) -> Result<UpdateInfo> {
     let release: Release = serde_json::from_slice(body).context("助手版本信息格式无效")?;
@@ -49,6 +53,8 @@ pub struct SelfUpdater {
     client: reqwest::Client,
     // Serialize requests and throttle repeated clicks, including failed requests.
     cache: tokio::sync::Mutex<Option<(Instant, std::result::Result<UpdateInfo, String>)>>,
+    pending: std::sync::Mutex<Option<install::Prepared>>,
+    download_gate: tokio::sync::Mutex<()>,
 }
 impl SelfUpdater {
     pub fn new() -> Result<Self> {
@@ -60,6 +66,8 @@ impl SelfUpdater {
                 .redirect(reqwest::redirect::Policy::none())
                 .build()?,
             cache: tokio::sync::Mutex::new(None),
+            pending: std::sync::Mutex::new(None),
+            download_gate: tokio::sync::Mutex::new(()),
         })
     }
     pub async fn check(&self) -> std::result::Result<UpdateInfo, String> {
@@ -74,6 +82,10 @@ impl SelfUpdater {
         result
     }
     async fn fetch(&self) -> Result<UpdateInfo> {
+        let body = self.release_body().await?;
+        parse_release(&body, env!("CARGO_PKG_VERSION"))
+    }
+    async fn release_body(&self) -> Result<Vec<u8>> {
         let mut response = self
             .client
             .get(ENDPOINT)
@@ -95,7 +107,7 @@ impl SelfUpdater {
             ensure!(body.len() + chunk.len() <= LIMIT, "助手版本信息过大");
             body.extend_from_slice(&chunk);
         }
-        parse_release(&body, env!("CARGO_PKG_VERSION"))
+        Ok(body)
     }
 }
 

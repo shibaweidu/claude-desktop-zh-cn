@@ -1,10 +1,10 @@
 # Claude Desktop 汉化助手
 
-**为 Claude Desktop 提供中文界面、镜像下载与更新、独立副本和备份恢复的图形化助手。**
+**为 Claude Desktop 提供中文界面、下载与更新、独立副本和备份恢复的图形化助手。**
 
 Claude Desktop Chinese localization & update assistant for Windows and macOS (preview).
 
-[使用教程](https://shibaweidu.github.io/claude-desktop-zh-cn/) · [下载预览版](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) · [常见问题](https://shibaweidu.github.io/claude-desktop-zh-cn/faq/) · [报告问题](https://github.com/shibaweidu/claude-desktop-zh-cn/issues/new/choose)
+[使用教程](https://shibaweidu.github.io/claude-desktop-zh-cn/) · [下载最新版](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) · [常见问题](https://shibaweidu.github.io/claude-desktop-zh-cn/faq/) · [报告问题](https://github.com/shibaweidu/claude-desktop-zh-cn/issues/new/choose)
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![macOS build](https://github.com/shibaweidu/claude-desktop-zh-cn/actions/workflows/macos.yml/badge.svg)](https://github.com/shibaweidu/claude-desktop-zh-cn/actions/workflows/macos.yml)
@@ -16,7 +16,7 @@ Claude Desktop Chinese localization & update assistant for Windows and macOS (pr
 ## 能做什么
 
 - **中文界面**：基于本机原版制作独立中文副本，原版安装和对话文件保持原样。
-- **镜像下载与更新**：仅使用指定的 [Wangnov/claude-app-mirror](https://github.com/Wangnov/claude-app-mirror)，提供公益加速与 GitHub Releases 备用渠道。
+- **下载与更新**：提供客户端安装包下载、暂停续传、完整性校验与更新安装。
 - **暂停与断点续传**：同版本、大小、SHA256 匹配时复用下载进度；完成后校验完整文件。
 - **安装确认**：下载后自动检查安装包；Claude 运行时询问是否强制退出，确认后才继续。
 - **状态同步**：显示原版／中文版运行状态、安装检查和实际安装结果。
@@ -26,23 +26,23 @@ Claude Desktop Chinese localization & update assistant for Windows and macOS (pr
 
 ## 下载与平台支持
 
-助手启动后及运行期间每 6 小时自动检查本项目的正式版更新；有新版会提示前往发布页升级。旧版 0.2.0 用户需先手动升级一次，本地配置与汉化副本保留。
+助手启动后及运行期间每 6 小时自动检查本项目的正式版更新；有新版时可点击「立即升级」，下载校验后点击「重启并完成升级」，无需手动下载和解压。0.2.0 / 0.2.1 用户需先手动升级到本版，本地配置与汉化副本保留。
 
-当前版本：**0.2.1 正式版**。前往 [Releases](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) 下载对应架构，校验同页的 `SHA256SUMS.txt`。
+当前版本：**0.2.2 正式版**。前往 [Releases](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) 下载对应架构，校验同页的 `SHA256SUMS.txt`。
 
 | 平台 | 助手与汉化 | 验证范围 | 教程 |
 | --- | --- | --- | --- |
-| Windows x64 | 预览版 | 已实测镜像包检查、中文副本制作与启动注入；完整覆盖不保证 | [Windows 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/windows/) |
+| Windows x64 | 预览版 | 已实测安装包检查、中文副本制作与启动注入；完整覆盖不保证 | [Windows 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/windows/) |
 | macOS Apple Silicon | 预览版 | 原生自动化测试与打包通过；真实 Claude 完整流程待验收 | [Mac 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/macos/) |
 | macOS Intel | 预览版 | 原生自动化测试与打包通过；真实 Claude 完整流程待验收 | [Mac 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/macos/) |
-| Linux / Windows ARM64 助手 | 暂不提供 | 可下载镜像中的对应客户端包，不代表助手或汉化已适配 | [兼容性](https://shibaweidu.github.io/claude-desktop-zh-cn/compatibility/) |
+| Linux / Windows ARM64 助手 | 暂不提供 | 可下载对应客户端安装包，不代表助手或汉化已适配 | [兼容性](https://shibaweidu.github.io/claude-desktop-zh-cn/compatibility/) |
 
 启动中文副本需要 **Node.js 22 或更新版本**。macOS 助手尚未做 Apple 公证。当前只处理 `ion-dist.asar` 布局；其他布局会停止处理。
 
 ## 三步开始
 
 1. **下载助手**：解压对应预览包；Mac 的 ZIP 内还有一个 `tar.gz`，继续解压以保留应用权限与框架链接。
-2. **找到原版**：在概览检测已安装的 Claude；尚未安装时，前往「下载与更新」从指定镜像下载，按提示确认安装。
+2. **找到原版**：在概览检测已安装的 Claude；尚未安装时，前往「下载与更新」从指定下载，按提示确认安装。
 3. **制作中文版**：进入「界面汉化」制作中文副本，再点击「启动中文版」。原版运行时可选择「强制退出并汉化」，执行前请保存未完成的内容。
 
 Windows 更新交由系统安装器完成；macOS 更新安装到当前用户的 `~/Applications/Claude.app`。安装结果依据本机实际版本确认。**原版更新后，需重新制作中文副本，才能使用新版的中文副本。**

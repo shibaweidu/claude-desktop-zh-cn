@@ -10,6 +10,9 @@ function setup() {
   const bridge = {
     assistantUpdate: async () => ({currentVersion:'0.2.1', latestVersion:'0.2.2', available:true}),
     openLink: async kind => calls.push(kind),
+    onAssistantUpdate: async () => {},
+    downloadAssistantUpdate: async () => {calls.push('download');return {stage:'ready',downloaded:100,total:100,version:'0.2.2'}},
+    installAssistantUpdate: async () => calls.push('install'),
   };
   const exports = {};
   const code = ts.transpileModule(fs.readFileSync('src/assistant-update.ts', 'utf8'), {
@@ -28,7 +31,9 @@ test('startup and periodic checks notify without opening the browser', async () 
   assert.deepEqual(s.calls, []);
   assert.equal(s.timers[0].delay, 6 * 60 * 60 * 1000);
   s.timers[0].callback(); await new Promise(setImmediate); assert.equal(count, 2);
-  await s.ui.upgrade(); assert.deepEqual(s.calls, ['assistant-release']);
+  await s.ui.upgrade(); assert.deepEqual(s.calls, ['download']);
+  assert.match(s.host.innerHTML, /重启并完成升级/);
+  await s.ui.install(); assert.deepEqual(s.calls, ['download','install']);
 });
 test('dismissal persists for the same version, new versions and manual checks can show again', async () => {
   const s = setup(); await s.ui.check(); s.ui.dismiss(); assert.equal(s.host.hidden, true);
@@ -54,4 +59,16 @@ test('overlapping checks are coalesced and an idle successful auto check stays q
   assert.equal(count, 1); assert.equal(s.button.disabled, true);
   resolve({currentVersion:'0.2.1', latestVersion:'0.2.1', available:false}); await pending;
   assert.equal(s.host.hidden, true); assert.equal(s.button.disabled, false);
+});
+
+test('failed downloads can retry and blocked restarts keep the ready package', async () => {
+  const s=setup(); await s.ui.check();
+  s.bridge.downloadAssistantUpdate=async()=>{throw Error('checksum mismatch')};
+  await s.ui.upgrade(); assert.equal(s.ui.working,false); assert.equal(s.ui.task,null);
+  assert.match(s.host.innerHTML,/checksum mismatch/); assert.deepEqual(s.calls,[]);
+  s.bridge.downloadAssistantUpdate=async()=>({stage:'ready',downloaded:100,total:100,version:'0.2.2'});
+  await s.ui.upgrade();
+  s.bridge.installAssistantUpdate=async()=>{throw Error('busy')};
+  await s.ui.install(); assert.equal(s.ui.task.stage,'ready');assert.equal(s.ui.working,false);
+  assert.match(s.host.innerHTML,/busy/);
 });

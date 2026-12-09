@@ -68,21 +68,21 @@ export class DownloadUI {
     const sameHost=platform===(this.host()==='macos'?'mac':this.host());
     const ordering=sameHost&&effectiveVersion&&release?compare(release.version,effectiveVersion):null;
     const upToDate=sameHost&&(ordering===0||ordering===-1);
-    const status=ordering===1?'发现新版本':ordering===0?'已更新至最新版本':ordering===-1?'镜像版本早于本机':release?'镜像版本已获取':'尚未检查版本';
+    const status=ordering===1?'发现新版本':ordering===0?'已更新至最新版本':ordering===-1?'可用版本早于本机':release?'可用版本已获取':'尚未检查版本';
     const checked=release?new Date(release.checkedAt*1000).toLocaleString('zh-CN'):'—';
-    return `<div class="page-heading"><div><h1>下载与更新</h1><p>原版安装包，来自你指定的社区镜像。</p></div><button class="subtle-button" data-native="release-check" ${this.checking?'disabled':''}>${this.checking?'正在查询…':'检查版本'}</button></div>
+    return `<div class="page-heading"><div><h1>下载与更新</h1><p>下载并安装原版 Claude。</p></div><button class="subtle-button" data-native="release-check" ${this.checking?'disabled':''}>${this.checking?'正在查询…':'检查版本'}</button></div>
       ${this.install.state?.stage==='failed'?`<div class="notice" role="alert">安装未能继续：${esc(this.install.state.message)}<br>请查看下方安装详情。</div>`:''}
-      ${this.error||lastError?`<div class="notice" role="alert">${esc(this.error||lastError)}${retryAt>Date.now()/1000?`<br>下次可重试：${esc(new Date(retryAt*1000).toLocaleTimeString('zh-CN'))}`:''}<br><button class="text-button" data-native="release-page">打开镜像发布页</button></div>`:''}
-      <div class="notice">下载渠道：${this.data.channel.accelerated?'公益镜像加速':'GitHub Releases'} <button class="text-button" data-native="package-channel" ${active(task)||this.checking||this.working?'disabled':''}>切换到${this.data.channel.accelerated?' GitHub 备用':'公益加速'}</button></div>
+      ${this.error||lastError?`<div class="notice" role="alert">${esc(this.error||lastError)}${retryAt>Date.now()/1000?`<br>下次可重试：${esc(new Date(retryAt*1000).toLocaleTimeString('zh-CN'))}`:''}<br><button class="text-button" data-native="release-page">打开下载页面</button></div>`:''}
+      <div class="notice">下载渠道：${this.data.channel.accelerated?'加速下载':'备用下载'} <button class="text-button" data-native="package-channel" ${active(task)||this.checking||this.working?'disabled':''}>切换到${this.data.channel.accelerated?'备用下载':'加速下载'}</button></div>
       <div class="platform-tabs" role="tablist" aria-label="下载操作系统">${[['windows','Windows'],['mac','macOS'],['linux','Linux']].map(([key,label])=>`<button role="tab" aria-selected="${platform===key}" data-platform="${key}">${label}</button>`).join('')}</div>
       <section class="panel"><div class="download-product"><div class="product-icon" aria-hidden="true">↓</div><div><h2>Claude for ${platform==='windows'?'Windows':platform==='mac'?'macOS':'Linux'}</h2><p>${esc(selected?.name||'检查版本后获取对应安装包')}<br>${esc(status)}${release?` · ${esc(release.version)}`:''}</p></div><button class="primary-button" data-native="package-download" ${!selected||stale||upToDate||active(task)||this.working||this.install.active()||this.install.busy?'disabled':''}>${upToDate?'已是最新版本':active(task)?'正在处理…':(task&&task.version===release?.version&&task.assetName===selected?.name&&['failed','cancelled'].includes(task.stage)&&task.downloaded>0?'继续下载':'下载安装包')}</button></div>
       <div class="download-info"><div><span>架构</span>${platform==='mac'?'<strong>Universal</strong>':`<select id="architecture" aria-label="处理器架构"><option value="x64" ${architecture==='x64'?'selected':''}>x64</option><option value="arm64" ${architecture==='arm64'?'selected':''}>ARM64</option></select>`}</div><div><span>安装包大小</span><strong>${selected?bytes(selected.size):'—'}</strong></div><div><span>最后成功检查</span><strong>${esc(checked)}</strong></div></div>
       ${stale?'<div class="notice">清单已超过 6 小时，请重新检查版本后下载。</div>':''}
       ${selected?`<div class="download-hash"><span>预期 SHA256</span><code>${esc(selected.sha256)}</code></div>`:''}</section>
-      ${ordering===-1?'<div class="notice">本机版本更新，无需降级。你仍可保存镜像安装包，但助手不会自动安装。</div>':''}
+      ${ordering===-1?'<div class="notice">本机版本更新，无需降级。你仍可保存安装包，但助手不会自动安装。</div>':''}
       ${task?`<div class="section-title"><h2>下载任务</h2><span>切换页面不会中断下载</span></div>${this.taskView(task)}`:''}
       ${this.install.view()}
-      <div class="notice">安装包与校验和锁定在同一个 GitHub Release。本机安装前会再次核对 SHA256、签名、身份和架构。macOS 更新安装到当前用户的 Applications，旧版保留备份；其他操作系统的安装包仅保存。${this.auto()?'助手运行时每 6 小时自动检查一次。':'自动检查已关闭。'}</div>`;
+      <div class="notice">安装包与校验和锁定在同一发布版本。本机安装前会再次核对 SHA256、签名、身份和架构。macOS 更新安装到当前用户的 Applications，旧版保留备份；其他操作系统的安装包仅保存。${this.auto()?'助手运行时每 6 小时自动检查一次。':'自动检查已关闭。'}</div>`;
   }
   taskView(task:DownloadTask){
     const installed=this.taskInstalled(task);

@@ -13,6 +13,39 @@ async fn check_assistant_update(
     updater.check().await
 }
 #[tauri::command]
+async fn download_assistant_update(
+    app: tauri::AppHandle,
+    updater: tauri::State<'_, assistant_core::self_update::SelfUpdater>,
+) -> Result<assistant_core::self_update::UpdateProgress, String> {
+    updater
+        .download(|progress| {
+            let _ = app.emit("assistant-update", progress);
+        })
+        .await
+        .map_err(|e| format!("{e:#}"))
+}
+#[tauri::command]
+fn install_assistant_update(
+    app: tauri::AppHandle,
+    updater: tauri::State<'_, assistant_core::self_update::SelfUpdater>,
+    downloads: tauri::State<'_, Arc<Downloads>>,
+    installer: tauri::State<'_, Arc<Installer>>,
+    localizer: tauri::State<'_, Arc<Localizer>>,
+) -> Result<(), String> {
+    let _gate = INSTALL_GATE
+        .try_lock()
+        .map_err(|_| "请先等待安装或汉化任务结束".to_string())?;
+    if installer.state().active()
+        || localizer.state().active()
+        || downloads.state().task.is_some_and(|task| task.active())
+    {
+        return Err("请先暂停下载并等待安装、汉化任务结束，再重启升级助手".into());
+    }
+    updater.start_install().map_err(|e| format!("{e:#}"))?;
+    app.exit(0);
+    Ok(())
+}
+#[tauri::command]
 fn configure_download_channel(
     accelerated: bool,
     downloads: tauri::State<'_, Arc<Downloads>>,
@@ -392,11 +425,18 @@ fn open_project_link(kind: String) -> Result<(), String> {
     Ok(())
 }
 fn main() {
+    if assistant_core::self_update::run_helper_if_requested() {
+        return;
+    }
     let downloads = Arc::new(
         Downloads::new(assistant_core::data_dir().expect("无法获取应用数据目录"))
             .expect("无法初始化下载服务"),
     );
     tauri::Builder::default()
+        .setup(|_| {
+            assistant_core::self_update::mark_ready()?;
+            Ok(())
+        })
         .manage(assistant_core::self_update::SelfUpdater::new().expect("无法初始化助手更新服务"))
         .manage(Arc::new(
             Installer::new(assistant_core::data_dir().expect("无法获取应用目录"))
@@ -410,6 +450,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_app_snapshot,
             check_assistant_update,
+            download_assistant_update,
+            install_assistant_update,
             update_settings,
             select_source_installation,
             launch_official,

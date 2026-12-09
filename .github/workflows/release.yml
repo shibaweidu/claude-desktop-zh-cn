@@ -43,12 +43,19 @@ jobs:
         run: npm run desktop:build -- --target ${{ matrix.target }} --no-bundle
       - if: runner.os != 'Windows'
         run: npm run desktop:build -- --target ${{ matrix.target }} --bundles app --config '{"bundle":{"active":true}}'
+      - name: Test native updater replacement and rollback (Windows)
+        if: runner.os == 'Windows'
+        run: python tests/self-update-helper.py target/${{ matrix.target }}/release/claude-cn-assistant.exe
+      - name: Test native updater replacement and rollback (macOS)
+        if: runner.os != 'Windows'
+        run: python3 tests/self-update-helper.py target/${{ matrix.target }}/release/claude-cn-assistant
       - name: Package Windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory package
           Copy-Item target/${{ matrix.target }}/release/claude-cn-assistant.exe package/
+          Copy-Item target/${{ matrix.target }}/release/claude-cn-assistant.exe ClaudeDesktop-CN-Assistant-${{ github.ref_name }}-${{ matrix.platform }}.exe
           Copy-Item LICENSE,THIRD_PARTY_NOTICES.md,README.md,CHANGELOG.md package/
           Compress-Archive -Path package/* -DestinationPath ClaudeDesktop-CN-Assistant-${{ github.ref_name }}-${{ matrix.platform }}.zip
       - name: Package macOS with links and permissions
@@ -79,7 +86,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           cd release-files
-          sha256sum *.zip *.tar.gz > SHA256SUMS.txt
+          sha256sum *.exe *.zip *.tar.gz > SHA256SUMS.txt
           cd ..
           flags=(--latest)
           if [[ "$RELEASE_TAG" == *-* ]]; then flags=(--prerelease); fi

@@ -32,7 +32,7 @@ Claude Desktop Chinese localization & update assistant for Windows and macOS (pr
 
 | 平台 | 助手与汉化 | 验证范围 | 教程 |
 | --- | --- | --- | --- |
-| Windows x64 | 预览版 | 已实测安装包检查、中文副本制作与启动注入；完整覆盖不保证 | [Windows 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/windows/) |
+| Windows x64 | 已提供 | 已实测安装包检查、中文副本制作与启动注入；完整覆盖不保证 | [Windows 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/windows/) |
 | macOS Apple Silicon | 预览版 | 原生自动化测试与打包通过；真实 Claude 完整流程待验收 | [Mac 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/macos/) |
 | macOS Intel | 预览版 | 原生自动化测试与打包通过；真实 Claude 完整流程待验收 | [Mac 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/macos/) |
 | Linux / Windows ARM64 助手 | 暂不提供 | 可下载对应客户端安装包，不代表助手或汉化已适配 | [兼容性](https://shibaweidu.github.io/claude-desktop-zh-cn/compatibility/) |
@@ -41,8 +41,8 @@ Claude Desktop Chinese localization & update assistant for Windows and macOS (pr
 
 ## 三步开始
 
-1. **下载助手**：解压对应预览包；Mac 的 ZIP 内还有一个 `tar.gz`，继续解压以保留应用权限与框架链接。
-2. **找到原版**：在概览检测已安装的 Claude；尚未安装时，前往「下载与更新」从指定下载，按提示确认安装。
+1. **下载助手**：解压对应系统的软件包；Mac 使用 `tar.gz`，解压后运行其中的应用。
+2. **找到原版**：在概览检测已安装的 Claude；尚未安装时，前往「下载与更新」下载安装包，按提示确认安装。
 3. **制作中文版**：进入「界面汉化」制作中文副本，再点击「启动中文版」。原版运行时可选择「强制退出并汉化」，执行前请保存未完成的内容。
 
 Windows 更新交由系统安装器完成；macOS 更新安装到当前用户的 `~/Applications/Claude.app`。安装结果依据本机实际版本确认。**原版更新后，需重新制作中文副本，才能使用新版的中文副本。**

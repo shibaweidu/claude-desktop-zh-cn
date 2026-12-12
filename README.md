@@ -4,7 +4,7 @@
 
 Claude Desktop Chinese localization & update assistant for Windows and macOS (preview).
 
-[使用教程](https://shibaweidu.github.io/claude-desktop-zh-cn/) · [下载最新版](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) · [常见问题](https://shibaweidu.github.io/claude-desktop-zh-cn/faq/) · [报告问题](https://github.com/shibaweidu/claude-desktop-zh-cn/issues/new/choose)
+[使用教程](https://shibaweidu.github.io/claude-desktop-zh-cn/) · [下载最新版](https://github.com/shibaweidu/claude-desktop-zh-cn/releases/latest) · [常见问题](https://shibaweidu.github.io/claude-desktop-zh-cn/faq/) · [报告问题](https://github.com/shibaweidu/claude-desktop-zh-cn/issues/new/choose)
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![macOS build](https://github.com/shibaweidu/claude-desktop-zh-cn/actions/workflows/macos.yml/badge.svg)](https://github.com/shibaweidu/claude-desktop-zh-cn/actions/workflows/macos.yml)
@@ -25,6 +25,25 @@ Claude Desktop Chinese localization & update assistant for Windows and macOS (pr
 本项目汉化 **Claude Desktop 桌面客户端**，不是 Claude Code 命令行汉化工具，也不提供账号、订阅或第三方 API 服务。非 Anthropic 官方产品。
 
 ## 下载与平台支持
+
+### 从哪里下载？
+
+**汉化助手由本项目 GitHub Releases 发布：[点击进入最新版下载页](https://github.com/shibaweidu/claude-desktop-zh-cn/releases/latest)。** 打开页面后，展开下方的 **Assets（资源）**，按电脑系统选择文件：
+
+| 你的电脑 | 选择文件名末尾 | 下载后如何使用 |
+| --- | --- | --- |
+| Windows x64 | `windows-x64.zip`（推荐） | 解压到可写目录，运行其中的 `claude-cn-assistant.exe` |
+| Windows x64，仅下载程序 | `windows-x64.exe` | 保存到可写目录后直接运行；与 ZIP 内的助手程序相同 |
+| Mac，Apple Silicon（M 系列） | `macos-apple-silicon.tar.gz` | 解压，将其中的 `.app` 放到当前用户的 `Applications` 文件夹后打开 |
+| Mac，Intel 处理器 | `macos-intel.tar.gz` | 解压，将其中的 `.app` 放到当前用户的 `Applications` 文件夹后打开 |
+
+Mac 可在苹果菜单 →「关于本机」查看芯片或处理器类型。文件名中的版本号会随发布变化，请以最新版下载页为准。
+
+**不要把 `Source code (zip)` 或 `Source code (tar.gz)` 当作客户端下载安装包**：它们是源码压缩包，需要自行构建。`SHA256SUMS.txt` 是校验文件，也不是程序。需要核对下载完整性时，在 Windows PowerShell 使用 `Get-FileHash -Algorithm SHA256 "文件路径"`，或在 Mac 终端使用 `shasum -a 256 "文件路径"`，与同一发布页的 `SHA256SUMS.txt` 对照。
+
+上面的文件用于安装**汉化助手**。若电脑还没有 Claude Desktop，打开助手的「下载与更新」页面，选择系统和架构下载安装，再进入「界面汉化」制作中文副本。
+
+### 已安装助手如何升级？
 
 助手启动后及运行期间每 6 小时自动检查本项目的正式版更新；有新版时可点击「立即升级」，下载校验后点击「重启并完成升级」，无需手动下载和解压。0.2.0 / 0.2.1 用户需先手动升级到本版，本地配置与汉化副本保留。
 

@@ -118,3 +118,13 @@ npm run desktop:build -- --no-bundle
 ## 许可证
 
 [AGPL-3.0-only](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
+
+## Claude 安装包的镜像来源
+
+助手「下载与更新」中的 **Claude Desktop 原版安装包**来自开源镜像项目 [Wangnov/claude-app-mirror](https://github.com/Wangnov/claude-app-mirror)。感谢该项目提供安装包分发服务。
+
+- **默认加速渠道**：[claudeapp.agentsmirror.com](https://claudeapp.agentsmirror.com)，用于获取版本清单、校验和与安装包。
+- **备用渠道**：镜像项目的 [GitHub Releases](https://github.com/Wangnov/claude-app-mirror/releases/latest)。可在助手「下载与更新」页面切换渠道后重新检查版本。
+- **完整性检查**：下载完成后核对 SHA256，安装前继续检查安装包身份、签名与架构。助手不会自动切换到官方安装渠道。
+
+镜像渠道用于分发 Claude 安装包；**汉化助手自身的下载和升级来自本项目 Releases**。本项目与镜像项目均非 Anthropic 官方产品。

@@ -9,10 +9,13 @@ use std::{
 
 #[derive(Clone, Deserialize)]
 pub(super) struct Asset {
+    #[serde(default)]
+    id: u64,
     name: String,
     size: u64,
     digest: Option<String>,
 }
+mod download;
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateProgress {
@@ -152,45 +155,21 @@ impl SelfUpdater {
             .tempdir_in(target.parent().context("程序目录无效")?)
             .context("无法写入程序所在目录，请将助手移到可写目录后重试")?;
         let package = directory.path().join("package");
-        let mut output = fs::File::create(&package)?;
         let mut progress = UpdateProgress {
             stage: "downloading".into(),
             downloaded: 0,
             total: asset.size,
             version: info.latest_version.clone(),
         };
-        notify(progress.clone());
-        let url = format!(
-            "{REPOSITORY}/releases/download/v{}/{name}",
-            info.latest_version
-        );
-        let mut response = package_client()?
-            .get(url)
-            .send()
-            .await?
-            .error_for_status()?;
-        let mut last = Instant::now();
-        while let Some(chunk) = response.chunk().await? {
-            progress.downloaded += chunk.len() as u64;
-            ensure!(progress.downloaded <= asset.size, "升级文件大小超过预期");
-            output.write_all(&chunk)?;
-            if last.elapsed() >= Duration::from_millis(150) {
-                notify(progress.clone());
-                last = Instant::now();
-            }
-        }
-        output.sync_all()?;
-        drop(output);
-        ensure!(
-            progress.downloaded == asset.size,
-            "升级文件未下载完整，请重试"
-        );
-        progress.stage = "verifying".into();
-        notify(progress.clone());
-        ensure!(
-            hash_file(&package)?.eq_ignore_ascii_case(expected),
-            "升级文件 SHA256 不匹配，未替换当前程序"
-        );
+        download::download_package(
+            &package_client()?,
+            &download::endpoints(&info.latest_version, &name, asset.id),
+            &package,
+            expected,
+            &mut progress,
+            &notify,
+        )
+        .await?;
         let payload = unpack(&package, directory.path(), &info.latest_version)?;
         let plan = Plan {
             executable_hash: hash_file(&executable(&payload))?,
@@ -483,6 +462,7 @@ mod tests {
     #[test]
     fn digest_and_size_are_mandatory() {
         let mut asset = Asset {
+            id: 0,
             name: "update".into(),
             size: 1,
             digest: None,

@@ -66,9 +66,23 @@ test('failed downloads can retry and blocked restarts keep the ready package', a
   s.bridge.downloadAssistantUpdate=async()=>{throw Error('checksum mismatch')};
   await s.ui.upgrade(); assert.equal(s.ui.working,false); assert.equal(s.ui.task,null);
   assert.match(s.host.innerHTML,/checksum mismatch/); assert.deepEqual(s.calls,[]);
+  assert.doesNotMatch(s.button.textContent,/检测失败/);
+  assert.match(s.host.innerHTML,/重试下载/);
+  assert.match(s.host.innerHTML,/打开下载页/);
   s.bridge.downloadAssistantUpdate=async()=>({stage:'ready',downloaded:100,total:100,version:'0.2.2'});
   await s.ui.upgrade();
   s.bridge.installAssistantUpdate=async()=>{throw Error('busy')};
   await s.ui.install(); assert.equal(s.ui.task.stage,'ready');assert.equal(s.ui.working,false);
   assert.match(s.host.innerHTML,/busy/);
+});
+
+test('manual download fallback opens the assistant release page',async()=>{
+  const s=setup();await s.ui.openDownloadPage();assert.deepEqual(s.calls,['assistant-release']);
+});
+
+test('official API fallback progress is visible while downloading',async()=>{
+  const s=setup();
+  s.ui.task={stage:'retrying',downloaded:0,total:100,version:'0.2.3'};
+  s.ui.render();
+  assert.match(s.host.innerHTML,/备用下载连接/);
 });

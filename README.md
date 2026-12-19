@@ -47,7 +47,7 @@ Mac 可在苹果菜单 →「关于本机」查看芯片或处理器类型。文
 
 助手启动后及运行期间每 6 小时自动检查本项目的正式版更新；有新版时可点击「立即升级」，下载校验后点击「重启并完成升级」，无需手动下载和解压。0.2.0 / 0.2.1 用户需先手动升级到本版，本地配置与汉化副本保留。
 
-当前版本：**0.2.3 正式版**。前往 [Releases](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) 下载对应架构，校验同页的 `SHA256SUMS.txt`。
+当前版本：**0.2.4 正式版**。前往 [Releases](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) 下载对应架构，校验同页的 `SHA256SUMS.txt`。
 
 | 平台 | 助手与汉化 | 验证范围 | 教程 |
 | --- | --- | --- | --- |

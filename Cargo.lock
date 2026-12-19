@@ -71,7 +71,7 @@ dependencies = [
 
 [[package]]
 name = "assistant-core"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "anyhow",
  "flate2",
@@ -577,7 +577,7 @@ dependencies = [
 
 [[package]]
 name = "claude-cn-assistant"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "assistant-core",
  "rfd",

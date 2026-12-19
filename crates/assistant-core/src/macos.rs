@@ -34,7 +34,11 @@ pub fn run(tool: &str, args: &[&std::ffi::OsStr]) -> Result<Vec<u8>> {
             let mut err = String::new();
             stdout.take(8 * 1024 * 1024).read_to_end(&mut out)?;
             stderr.take(8192).read_to_string(&mut err)?;
-            ensure!(status.success(), "{tool} 执行失败：{}", err.trim());
+            ensure!(
+                status.success(),
+                "{tool} 执行失败（{status}）：{}",
+                err.trim()
+            );
             return Ok(out);
         }
         if Instant::now() >= deadline {
@@ -383,7 +387,21 @@ mod tests {
             ],
         )
         .unwrap();
-        fs::copy("/bin/echo", source.join("Contents/MacOS/Claude")).unwrap();
+        // Build a normal application binary. Apple's arm64e /bin/echo is a platform
+        // executable and cannot be used as a runnable ad-hoc signing fixture.
+        let fixture = root.path().join("fixture.rs");
+        fs::write(&fixture, "fn main() { println!(\"launch-ok\"); }").unwrap();
+        let compiled = Command::new("rustc")
+            .arg(&fixture)
+            .arg("-o")
+            .arg(source.join("Contents/MacOS/Claude"))
+            .output()
+            .unwrap();
+        assert!(
+            compiled.status.success(),
+            "{}",
+            String::from_utf8_lossy(&compiled.stderr)
+        );
         fs::set_permissions(
             source.join("Contents/MacOS/Claude"),
             fs::Permissions::from_mode(0o755),

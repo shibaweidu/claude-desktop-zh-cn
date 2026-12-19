@@ -47,7 +47,7 @@ Mac 可在苹果菜单 →「关于本机」查看芯片或处理器类型。文
 
 助手启动后及运行期间每 6 小时自动检查本项目的正式版更新；有新版时可点击「立即升级」，下载校验后点击「重启并完成升级」，无需手动下载和解压。0.2.0 / 0.2.1 用户需先手动升级到本版，本地配置与汉化副本保留。
 
-当前版本：**0.2.2 正式版**。前往 [Releases](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) 下载对应架构，校验同页的 `SHA256SUMS.txt`。
+当前版本：**0.2.3 正式版**。前往 [Releases](https://github.com/shibaweidu/claude-desktop-zh-cn/releases) 下载对应架构，校验同页的 `SHA256SUMS.txt`。
 
 | 平台 | 助手与汉化 | 验证范围 | 教程 |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Mac 可在苹果菜单 →「关于本机」查看芯片或处理器类型。文
 | macOS Intel | 预览版 | 原生自动化测试与打包通过；真实 Claude 完整流程待验收 | [Mac 教程](https://shibaweidu.github.io/claude-desktop-zh-cn/macos/) |
 | Linux / Windows ARM64 助手 | 暂不提供 | 可下载对应客户端安装包，不代表助手或汉化已适配 | [兼容性](https://shibaweidu.github.io/claude-desktop-zh-cn/compatibility/) |
 
-启动中文副本需要 **Node.js 22 或更新版本**。macOS 助手尚未做 Apple 公证。当前只处理 `ion-dist.asar` 布局；其他布局会停止处理。
+启动中文副本需要 **Node.js 22 或更新版本**，助手启动时会自动检查；缺失或版本过低时，从 Node.js 官方下载 22 系列稳定版并校验 SHA256，安装到助手数据目录的 `runtime/node`。已有可用版本或已缓存运行时可直接复用，无需管理员权限，也不修改系统 PATH。首次自动安装需要联网；进度与失败重试入口显示在助手界面。macOS 助手尚未做 Apple 公证。当前只处理 `ion-dist.asar` 布局；其他布局会停止处理。
 
 ## 三步开始
 

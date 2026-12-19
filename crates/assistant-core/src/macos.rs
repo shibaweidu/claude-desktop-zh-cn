@@ -9,6 +9,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod signing;
+
 pub const BUNDLE_ID: &str = "com.anthropic.claudefordesktop";
 const REQUIREMENT: &str = r#"anchor apple generic and identifier "com.anthropic.claudefordesktop" and certificate leaf[subject.O] = "Anthropic, PBC" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"#;
 
@@ -288,80 +290,29 @@ pub fn verify_copy(bundle: &Path) -> Result<()> {
     )?;
     Ok(())
 }
+/// Read-only activation checks, also applied to copies made by older assistants.
+pub fn verify_copy_launch_policy(bundle: &Path) -> Result<()> {
+    signing::check_launch_policy(bundle)
+}
+pub fn clear_copy_quarantine(bundle: &Path) -> Result<()> {
+    signing::clear_quarantine(bundle)
+}
 pub fn sign_copy(source: &Path, bundle: &Path) -> Result<()> {
     let source = source.canonicalize()?;
     let bundle_path = bundle.canonicalize()?;
     let bundle = bundle_path.as_path();
-    use std::io::Read;
-    let files = tree_files(bundle)?;
-    let mut loose = Vec::new();
-    let mut bundles = std::collections::BTreeSet::new();
-    for path in files {
-        let mut magic = [0u8; 4];
-        if fs::File::open(&path)?.read(&mut magic)? == 4
-            && matches!(
-                magic,
-                [0xcf, 0xfa, 0xed, 0xfe]
-                    | [0xfe, 0xed, 0xfa, 0xcf]
-                    | [0xce, 0xfa, 0xed, 0xfe]
-                    | [0xfe, 0xed, 0xfa, 0xce]
-                    | [0xca, 0xfe, 0xba, 0xbe]
-                    | [0xbe, 0xba, 0xfe, 0xca]
-                    | [0xca, 0xfe, 0xba, 0xbf]
-                    | [0xbf, 0xba, 0xfe, 0xca]
-            )
-        {
-            loose.push(path.clone());
-        }
-        for parent in path.ancestors().skip(1).take_while(|p| *p != bundle) {
-            if parent
-                .extension()
-                .is_some_and(|s| s == "framework" || s == "app")
-            {
-                bundles.insert(parent.to_path_buf());
-            }
-        }
-    }
-    loose.sort_by_key(|p| std::cmp::Reverse(p.components().count()));
-    let mut nested: Vec<_> = bundles.into_iter().collect();
-    nested.sort_by_key(|p| std::cmp::Reverse(p.components().count()));
+    ensure!(
+        !bundle.starts_with(&source) && !source.starts_with(bundle),
+        "原版与中文副本目录不能重叠"
+    );
+    signing::remove_profiles(bundle)?;
+    signing::clear_quarantine(bundle)?;
     let temp = tempfile::tempdir()?;
-    for (index, target) in loose
-        .into_iter()
-        .chain(nested)
-        .chain(std::iter::once(bundle.to_path_buf()))
-        .enumerate()
-    {
+    for (index, target) in signing::targets(bundle)?.into_iter().enumerate() {
         let original = source.join(target.strip_prefix(bundle)?);
-        let bytes = run(
-            "/usr/bin/codesign",
-            &[
-                "--display".as_ref(),
-                "--entitlements".as_ref(),
-                ":-".as_ref(),
-                "--xml".as_ref(),
-                original.as_os_str(),
-            ],
-        )?;
+        let mut ent = signing::entitlements(&original)?;
         let ent_path = temp.path().join(format!("{index}.plist"));
-        let mut ent = if bytes.is_empty() {
-            serde_json::json!({})
-        } else {
-            fs::write(&ent_path, bytes)?;
-            plist(&ent_path)?
-        };
-        let obj = ent.as_object_mut().context("签名权限格式无效")?;
-        for key in [
-            "com.apple.application-identifier",
-            "com.apple.developer.team-identifier",
-            "keychain-access-groups",
-        ] {
-            obj.remove(key);
-        }
-        obj.insert(
-            "com.apple.security.cs.disable-library-validation".into(),
-            Value::Bool(true),
-        );
+        signing::sanitize(&mut ent)?;
         fs::write(&ent_path, serde_json::to_vec(&ent)?)?;
         run(
             "/usr/bin/plutil",
@@ -382,7 +333,8 @@ pub fn sign_copy(source: &Path, bundle: &Path) -> Result<()> {
             ],
         )?;
     }
-    verify_copy(bundle)
+    verify_copy(bundle)?;
+    verify_copy_launch_policy(bundle)
 }
 
 #[cfg(test)]
@@ -439,18 +391,63 @@ mod tests {
         .unwrap();
         fs::write(source.join("Contents/Resources/app.asar"), b"fixture").unwrap();
         symlink("app.asar", source.join("Contents/Resources/link")).unwrap();
+        let profile = source.join("Contents/embedded.provisionprofile");
+        fs::write(&profile, b"official-profile-fixture").unwrap();
+        let ent_path = root.path().join("source-entitlements.plist");
+        fs::write(
+            &ent_path,
+            serde_json::to_vec(&serde_json::json!({
+                "com.apple.developer.associated-domains": ["applinks:example.invalid"],
+                "com.apple.security.application-groups": ["test.group"],
+                "com.apple.security.cs.allow-jit": true,
+                "com.apple.security.virtualization": true
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        run(
+            "/usr/bin/plutil",
+            &["-convert".as_ref(), "xml1".as_ref(), ent_path.as_os_str()],
+        )
+        .unwrap();
         run(
             "/usr/bin/codesign",
             &[
                 "--force".as_ref(),
                 "--sign".as_ref(),
                 "-".as_ref(),
+                "--entitlements".as_ref(),
+                ent_path.as_os_str(),
+                source.as_os_str(),
+            ],
+        )
+        .unwrap();
+        run(
+            "/usr/bin/xattr",
+            &[
+                "-w".as_ref(),
+                "com.apple.quarantine".as_ref(),
+                "0081;00000000;Fixture;".as_ref(),
                 source.as_os_str(),
             ],
         )
         .unwrap();
         let copy = root.path().join("Copy.app");
         copy_bundle(&source, &copy).unwrap();
+        assert!(verify_copy_launch_policy(&copy)
+            .unwrap_err()
+            .to_string()
+            .contains("描述文件"));
+        fs::remove_file(copy.join("Contents/embedded.provisionprofile")).unwrap();
+        assert!(verify_copy_launch_policy(&copy)
+            .unwrap_err()
+            .to_string()
+            .contains("associated-domains"));
+        fs::write(
+            copy.join("Contents/embedded.provisionprofile"),
+            b"official-profile-fixture",
+        )
+        .unwrap();
         assert!(fs::symlink_metadata(copy.join("Contents/Resources/link"))
             .unwrap()
             .file_type()
@@ -465,6 +462,39 @@ mod tests {
         );
         sign_copy(&source, &copy).unwrap();
         verify_copy(&copy).unwrap();
+        verify_copy_launch_policy(&copy).unwrap();
+        assert!(!copy.join("Contents/embedded.provisionprofile").exists());
+        assert!(profile.exists());
+        let original_ent = signing::entitlements(&source).unwrap();
+        assert!(original_ent
+            .get("com.apple.developer.associated-domains")
+            .is_some());
+        let copy_ent = signing::entitlements(&copy).unwrap();
+        assert!(copy_ent
+            .get("com.apple.developer.associated-domains")
+            .is_none());
+        assert_eq!(copy_ent["com.apple.security.cs.allow-jit"], true);
+        assert_eq!(copy_ent["com.apple.security.virtualization"], true);
+        let attributes = run("/usr/bin/xattr", &[copy.as_os_str()]).unwrap();
+        assert!(!String::from_utf8_lossy(&attributes).contains("com.apple.quarantine"));
+        assert!(!run(
+            "/usr/bin/xattr",
+            &[
+                "-p".as_ref(),
+                "com.apple.quarantine".as_ref(),
+                source.as_os_str()
+            ]
+        )
+        .unwrap()
+        .is_empty());
+        assert!(String::from_utf8_lossy(
+            &run(
+                copy.join("Contents/MacOS/Claude").to_str().unwrap(),
+                &["launch-ok".as_ref()]
+            )
+            .unwrap()
+        )
+        .contains("launch-ok"));
         assert!(
             verify_original(&copy).is_err(),
             "ad-hoc fixture must never pass original Developer ID verification"

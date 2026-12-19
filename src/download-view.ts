@@ -1,4 +1,4 @@
-import {bridge, type DownloadState, type DownloadTask} from './bridge';
+import {bridge, type DownloadState, type DownloadTask, type Snapshot} from './bridge';
 import {InstallUI} from './install-view';
 const esc=(value:unknown)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const bytes=(value:number)=>value>=1024*1024?`${(value/1024/1024).toFixed(1)} MB`:`${(value/1024).toFixed(1)} KB`;
@@ -16,7 +16,23 @@ export class DownloadUI {
   working=false;
   error='';
   initialized=false;
-  constructor(private changed:(progress?:boolean)=>void,private notify:(text:string)=>void,private auto:()=>boolean,private host:()=>string=()=> 'windows'){this.install=new InstallUI(()=>this.changed(),notify,host)}
+  private snapshot:Snapshot|null=null;
+  constructor(private changed:(progress?:boolean)=>void,private notify:(text:string)=>void,private auto:()=>boolean,private host:()=>string=()=> 'windows',private refreshLocal:()=>Promise<void>=async()=>{}){this.install=new InstallUI(()=>this.changed(),notify,host)}
+  setSnapshot(snapshot:Snapshot|null){this.snapshot=snapshot}
+  private localVersion(platform:string,architecture:string){
+    if(platform!==(this.host()==='macos'?'mac':this.host()))return undefined;
+    return this.snapshot?.installations
+      .filter(item=>platform==='mac'||item.architecture===architecture)
+      .reduce<string|undefined>((latest,item)=>!latest||compare(item.version,latest)===1?item.version:latest,undefined);
+  }
+  private installationPresent():boolean|null{
+    if(!this.snapshot)return null;
+    const info=this.install.state?.info;
+    if(!info)return false;
+    const current=this.localVersion(this.host()==='macos'?'mac':this.host(),info.architecture);
+    const ordering=current?compare(current,info.version):null;
+    return ordering===0||ordering===1;
+  }
   async init(){
     try{
       await bridge.onTask(task=>{const old=this.data.task;this.data.task=task;const progress=old?.id===task.id&&old?.stage===task.stage;this.changed(progress);if(!active(task))this.notify(task.stage==='ready'?'安装包已下载，正在准备安装检查':task.error||'下载已暂停，进度已保留');if(task.stage==='ready'&&(old?.id!==task.id||old.stage!=='ready'))void this.continueInstall(task);});
@@ -39,7 +55,7 @@ export class DownloadUI {
   }
   async check(manual=true){
     if(this.checking)return;this.checking=true;this.error='';this.changed();
-    try{this.data=await bridge.checkRelease(manual)}catch(e){this.error=String(e)}finally{this.checking=false;this.changed()}
+    try{await this.refreshLocal();this.data=await bridge.checkRelease(manual)}catch(e){this.error=String(e)}finally{this.checking=false;this.changed()}
   }
   async action(name:string,platform:string,architecture:string){
     if(name.startsWith('install-')){await this.install.action(name);return}
@@ -59,16 +75,15 @@ export class DownloadUI {
       else if(name==='release-page'){await bridge.openLink('release');}
     }catch(e){this.error=String(e)}finally{this.working=false;this.changed()}
   }
-  taskInstalled(task:DownloadTask){return this.install.state?.stage==='installed'&&this.install.state.taskId===task.id}
-  view(platform:string,architecture:string,localVersion?:string){
+  taskInstalled(task:DownloadTask){return this.install.state?.stage==='installed'&&this.install.state.taskId===task.id&&this.installationPresent()===true}
+  view(platform:string,architecture:string){
     const {release,task,lastError,retryAt,stale}=this.data;
     const selected=release?.assets.find(a=>a.platform===(platform==='mac'?'macos':platform)&&a.architecture===(platform==='mac'?'universal':architecture));
-    const confirmed=this.install.state?.stage==='installed'&&(platform==='windows'&&this.host()==='windows'&&this.install.state.info?.architecture===architecture||platform==='mac'&&this.host()==='macos')?this.install.state.info?.version:undefined;
-    const effectiveVersion=confirmed&&(!localVersion||compare(confirmed,localVersion)===1)?confirmed:localVersion;
+    const effectiveVersion=this.localVersion(platform,architecture);
     const sameHost=platform===(this.host()==='macos'?'mac':this.host());
     const ordering=sameHost&&effectiveVersion&&release?compare(release.version,effectiveVersion):null;
     const upToDate=sameHost&&(ordering===0||ordering===-1);
-    const status=ordering===1?'发现新版本':ordering===0?'已更新至最新版本':ordering===-1?'可用版本早于本机':release?'可用版本已获取':'尚未检查版本';
+    const status=sameHost&&!this.snapshot?'本机安装状态待确认':sameHost&&!effectiveVersion?'未检测到安装，可重新安装':ordering===1?'发现新版本':ordering===0?'已更新至最新版本':ordering===-1?'可用版本早于本机':release?'可用版本已获取':'尚未检查版本';
     const checked=release?new Date(release.checkedAt*1000).toLocaleString('zh-CN'):'—';
     return `<div class="page-heading"><div><h1>下载与更新</h1><p>下载并安装原版 Claude。</p></div><button class="subtle-button" data-native="release-check" ${this.checking?'disabled':''}>${this.checking?'正在查询…':'检查版本'}</button></div>
       ${this.install.state?.stage==='failed'?`<div class="notice" role="alert">安装未能继续：${esc(this.install.state.message)}<br>请查看下方安装详情。</div>`:''}
@@ -81,7 +96,7 @@ export class DownloadUI {
       ${selected?`<div class="download-hash"><span>预期 SHA256</span><code>${esc(selected.sha256)}</code></div>`:''}</section>
       ${ordering===-1?'<div class="notice">本机版本更新，无需降级。你仍可保存安装包，但助手不会自动安装。</div>':''}
       ${task?`<div class="section-title"><h2>下载任务</h2><span>切换页面不会中断下载</span></div>${this.taskView(task)}`:''}
-      ${this.install.view()}
+      ${this.install.view(this.installationPresent())}
       <div class="notice">安装包与校验和锁定在同一发布版本。本机安装前会再次核对 SHA256、签名、身份和架构。macOS 更新安装到当前用户的 Applications，旧版保留备份；其他操作系统的安装包仅保存。${this.auto()?'助手运行时每 6 小时自动检查一次。':'自动检查已关闭。'}</div>`;
   }
   taskView(task:DownloadTask){
@@ -96,6 +111,6 @@ export class DownloadUI {
     const task=this.data.task;if(!task)return;
     document.querySelectorAll('[data-task-size],[data-banner-size]').forEach(el=>el.textContent=`${bytes(task.downloaded)} / ${bytes(task.total)}`);
     document.querySelectorAll('[data-task-percent]').forEach(el=>el.textContent=`${(task.total?Math.min(100,task.downloaded/task.total*100):0).toFixed(1)}%`);
-    const progress=document.querySelector<HTMLProgressElement>('.native-progress');if(progress)progress.value=task.downloaded;
+    const progress=document.querySelector<HTMLProgressElement>('.task-live .native-progress');if(progress)progress.value=task.downloaded;
   }
 }

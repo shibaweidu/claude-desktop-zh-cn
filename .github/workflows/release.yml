@@ -34,7 +34,7 @@ jobs:
           key: ${{ matrix.target }}
       - run: npm ci
       - run: npm run check
-      - run: node --test tests/update-flow.test.cjs tests/assistant-update.test.cjs
+      - run: node --test tests/update-flow.test.cjs tests/assistant-update.test.cjs tests/node-runtime.test.cjs tests/localization-launch.test.cjs
       - name: Verify release version matches package manifests
         shell: bash
         run: node scripts/check-release-version.mjs "${{ github.ref_name }}"

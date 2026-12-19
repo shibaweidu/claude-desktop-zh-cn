@@ -7,6 +7,19 @@ use assistant_core::{Settings, Snapshot};
 use std::sync::{Arc, Mutex};
 use tauri::Emitter;
 #[tauri::command]
+fn get_node_runtime(
+    runtime: tauri::State<'_, Arc<assistant_core::node_runtime::NodeRuntime>>,
+) -> assistant_core::node_runtime::NodeState {
+    runtime.state()
+}
+#[tauri::command]
+async fn prepare_node_runtime(
+    runtime: tauri::State<'_, Arc<assistant_core::node_runtime::NodeRuntime>>,
+) -> Result<assistant_core::node_runtime::NodeState, String> {
+    runtime.ensure().await.map_err(err)?;
+    Ok(runtime.state())
+}
+#[tauri::command]
 async fn check_assistant_update(
     updater: tauri::State<'_, assistant_core::self_update::SelfUpdater>,
 ) -> Result<assistant_core::self_update::UpdateInfo, String> {
@@ -182,7 +195,9 @@ fn cancel_localization(localizer: tauri::State<'_, Arc<Localizer>>) -> Result<()
 async fn launch_localized_copy(
     localizer: tauri::State<'_, Arc<Localizer>>,
     installer: tauri::State<'_, Arc<Installer>>,
+    runtime: tauri::State<'_, Arc<assistant_core::node_runtime::NodeRuntime>>,
 ) -> Result<LocalState, String> {
+    runtime.ensure().await.map_err(err)?;
     let localizer = Arc::clone(localizer.inner());
     let installer = Arc::clone(installer.inner());
     tauri::async_runtime::spawn_blocking(move || {
@@ -432,9 +447,18 @@ fn main() {
         Downloads::new(assistant_core::data_dir().expect("无法获取应用数据目录"))
             .expect("无法初始化下载服务"),
     );
+    let node_runtime = Arc::new(assistant_core::node_runtime::NodeRuntime::new(
+        assistant_core::data_dir().expect("无法获取应用数据目录"),
+    ));
+    let startup_runtime = Arc::clone(&node_runtime);
     tauri::Builder::default()
-        .setup(|_| {
+        .manage(node_runtime)
+        .setup(move |_| {
             assistant_core::self_update::mark_ready()?;
+            tauri::async_runtime::spawn(async move {
+                // Errors remain available through get_node_runtime and can be retried in the UI.
+                let _ = startup_runtime.ensure().await;
+            });
             Ok(())
         })
         .manage(assistant_core::self_update::SelfUpdater::new().expect("无法初始化助手更新服务"))
@@ -448,6 +472,8 @@ fn main() {
                 .expect("无法初始化汉化服务"),
         ))
         .invoke_handler(tauri::generate_handler![
+            get_node_runtime,
+            prepare_node_runtime,
             get_app_snapshot,
             check_assistant_update,
             download_assistant_update,

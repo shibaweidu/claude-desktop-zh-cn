@@ -1,6 +1,7 @@
 import {invoke, isTauri} from '@tauri-apps/api/core';
 import {listen} from '@tauri-apps/api/event';
 export const desktop = isTauri();
+export interface NodeRuntimeState {stage:string;message:string;downloaded:number;total:number}
 export interface AssistantUpdate {currentVersion:string;latestVersion:string;available:boolean}
 export interface AssistantUpdateProgress {stage:string;downloaded:number;total:number;version:string}
 export interface Settings {schemaVersion:number;dark:boolean;auto:boolean;rebuild:boolean;localized:boolean;sourcePath:string|null}
@@ -17,6 +18,8 @@ export interface LocalState {stage:string;message:string;copied:number;total:num
 export interface BackupEntry {id:string;version:string;valid:boolean;message:string;bytes:number;modified:number;kind:string}
 export interface RecoveryState {entries:BackupEntry[];pending:boolean;transactionMessage:string;currentValid:boolean;currentMessage:string}
 export const bridge = {
+  nodeRuntime:()=>invoke<NodeRuntimeState>('get_node_runtime'),
+  prepareNodeRuntime:()=>invoke<NodeRuntimeState>('prepare_node_runtime'),
   snapshot:()=>invoke<Snapshot>('get_app_snapshot'),
   save:(settings:Settings)=>invoke<Settings>('update_settings',{settings}),
   select:()=>invoke<Settings|null>('select_source_installation'),

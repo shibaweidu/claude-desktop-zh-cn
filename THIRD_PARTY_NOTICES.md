@@ -13,6 +13,12 @@ CodexPlusPlus：https://github.com/BigPizzaV3/CodexPlusPlus ，AGPL-3.0-only。2
 
 本地源码通过压缩快照取得，未取得可验证的提交 ID，因此以获取日期和源文件哈希记录；不伪造来源提交。hook.cjs、launch.cjs 与副本任务协调为本项目编写，启动界面需要提示副本的签名和 fuse 变化。
 
+后续移植：已将 CodexPlusPlus [提交 594730a9e19f5308365daface81dd5e274868381](https://github.com/BigPizzaV3/CodexPlusPlus/commit/594730a9e19f5308365daface81dd5e274868381)（2026-12-12，AGPL-3.0-only）的 macOS 签名修复适配到本项目：
+
+- `sign-copy.py` / `build-copy.py` 的受限权限规则、官方描述文件与隔离属性清理、嵌套 `.appex` / `.xpc` 签名以及旧副本启动检查 → `crates/assistant-core/src/macos/signing.rs` 与现有 Rust 签名、汉化流程。
+- `inject-cn.js` 的 macOS 启动失败重制提示 → `assets/localization/launch.cjs`；本项目直接启动可执行文件，因此按进程启动错误、异常退出和连接失败提供提示。
+- 本项目仅使用 ad-hoc 签名，继续严格校验签名，不引入上游针对本机自签证书的 `CSSMERR_TP_NOT_TRUSTED` 例外。词表与页面脚本未变更。
+
 ## 下载来源
 
 Wangnov/claude-app-mirror：https://github.com/Wangnov/claude-app-mirror 。免费开源社区镜像，非 Anthropic 官方运营。使用其公益加速入口及 GitHub Releases 备用渠道；请求的 User-Agent 指向本项目真实公开仓库，按缓存间隔检查元数据并核对 SHA256。安装包及 Claude 商标属于各自权利人。

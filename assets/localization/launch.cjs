@@ -4,18 +4,23 @@ const {spawn}=require('node:child_process');
 const path=require('node:path');
 const net=require('node:net');
 const fs=require('node:fs');
-const app=process.env.CLAUDE_CN_MANAGED_EXE;
-if(!app)throw new Error('未指定受管副本');
-const expected=fs.realpathSync(app);
 const sameExecutable=(a,b)=>process.platform==='win32'?a.toLowerCase()===b.toLowerCase():a===b;
 const hook=path.join(__dirname,'hook.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function launchFailure(detail,platform=process.platform){
+  return new Error(detail+(platform==='darwin'?' macOS 可能因签名权限或隔离属性拒绝启动，请在助手中重新制作中文副本后重试。':''));
+}
 async function main(){
+  const app=process.env.CLAUDE_CN_MANAGED_EXE;
+  if(!app)throw new Error('未指定受管副本');
+  const expected=fs.realpathSync(app);
   if(Number(process.versions.node.split('.')[0])<22)throw new Error('启动注入需要 Node.js 22 或更新版本');
   const server=net.createServer();await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
   const port=server.address().port;await new Promise(resolve=>server.close(resolve));
   const child=spawn(app,[`--inspect=127.0.0.1:${port}`,'--lang=zh-Hans'],{detached:true,stdio:'ignore',windowsHide:false});
-  let childError;child.on('error',error=>{childError=error});child.unref();
+  let childError;child.on('error',error=>{childError=launchFailure(error.message)});
+  child.on('exit',(code,signal)=>{if(code!==0||signal)childError=launchFailure(`受管副本启动后退出（${signal||'退出码 '+code}）。`)});
+  child.unref();
   let ws;let verified=false;let completed=false;
   try {
     const deadline=Date.now()+35000;let endpoint;
@@ -24,7 +29,7 @@ async function main(){
       try {const response=await fetch(`http://127.0.0.1:${port}/json/list`,{signal:AbortSignal.timeout(1200)});const targets=await response.json();endpoint=targets.find(t=>t.type==='node')?.webSocketDebuggerUrl;if(endpoint)break;}catch{}
       await delay(250);
     }
-    if(!endpoint)throw new Error('未能连接受管副本，请完全退出 Claude 后重试。');
+    if(!endpoint)throw launchFailure('未能连接受管副本，请完全退出 Claude 后重试。');
     const address=new URL(endpoint);if(address.hostname!=='127.0.0.1'||Number(address.port)!==port)throw new Error('启动调试地址不匹配');
     ws=new WebSocket(endpoint);await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('连接超时')),5000);ws.addEventListener('open',()=>{clearTimeout(timeout);resolve()},{once:true});ws.addEventListener('error',()=>reject(new Error('连接失败')),{once:true})});
     let id=0;
@@ -48,4 +53,5 @@ async function main(){
     if(!completed){try{child.kill()}catch{}}
   }
 }
-main().catch(error=>{console.error(error.message);process.exitCode=1});
+module.exports={launchFailure};
+if(require.main===module)main().catch(error=>{console.error(error.message);process.exitCode=1});

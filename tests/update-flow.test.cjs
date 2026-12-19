@@ -48,18 +48,19 @@ test('completion event starts installation once and only for Windows MSIX',async
   event({id:'win',stage:'ready',assetName:'Claude-win-x64.msix'});assert.equal(prepares,1);
 });
 
-test('confirmed installation updates task and latest status without offering installation again',()=>{
+test('current installation updates task and latest status without offering installation again',()=>{
   const {DownloadUI}=load('src/download-view.ts',{'./bridge':{bridge:{}},'./install-view':{InstallUI:class{active(){return false}view(){return ''}}}});
   const ui=new DownloadUI(()=>{},()=>{},()=>false);
   const task={id:'download-1',stage:'ready',version:'6.28899.6',assetName:'Claude-win-x64.msix',downloaded:100,total:100};
   ui.data.task=task;
   ui.data.release={version:task.version,checkedAt:1,assets:[{platform:'windows',architecture:'x64',name:task.assetName,size:100}]};
   ui.install.state={stage:'installed',taskId:task.id,info:{version:'6.28899.6.0',architecture:'x64'}};
+  ui.setSnapshot({installations:[{version:'6.28899.6.0',architecture:'x64',kind:'msix'}]});
   assert.match(ui.taskView(task),/已安装更新/);
   assert.doesNotMatch(ui.taskView(task),/data-native="install-prepare"/);
-  assert.match(ui.view('windows','x64','6.6395.0'),/已更新至最新版本/);
+  assert.match(ui.view('windows','x64'),/已更新至最新版本/);
   ui.data.release.version='6.30000.0';
-  assert.match(ui.view('windows','x64','6.6395.0'),/发现新版本/);
+  assert.match(ui.view('windows','x64'),/发现新版本/);
   ui.data.task={...task,id:'new-download'};
   assert.doesNotMatch(ui.taskView(ui.data.task),/已安装更新/);
 });
@@ -95,11 +96,85 @@ test('macOS only offers native DMG installation and confirms user Applications d
  assert.doesNotMatch(ui.taskView({id:'windows',assetName:'Claude-win-x64.msix',stage:'ready',downloaded:100,total:100}),/install-prepare/);
 });
 
-test('macOS confirmed universal installation updates latest status without affecting Windows tab',()=>{
+test('macOS current installation updates latest status without affecting Windows tab',()=>{
  const {DownloadUI}=load('src/download-view.ts',{'./bridge':{bridge:{}},'./install-view':{InstallUI:class{active(){return false}view(){return ''}}}});
  const ui=new DownloadUI(()=>{},()=>{},()=>false,()=> 'macos');
  ui.data.release={version:'6.28899.6',checkedAt:1,assets:[{platform:'macos',architecture:'universal',name:'Claude-mac-universal.dmg',size:100}]};
  ui.install.state={stage:'installed',taskId:'mac-download',info:{version:'6.28899.6',architecture:'universal'}};
- assert.match(ui.view('mac','x64','6.6395.0'),/已更新至最新版本/);
- assert.doesNotMatch(ui.view('windows','x64','6.6395.0'),/已更新至最新版本/);
+ ui.setSnapshot({installations:[{version:'6.28899.6',architecture:'arm64',kind:'app'}]});
+ assert.match(ui.view('mac','x64'),/已更新至最新版本/);
+ assert.doesNotMatch(ui.view('windows','x64'),/已更新至最新版本/);
+});
+
+test('uninstall invalidates historical success and restores cached package installation',()=>{
+ const {DownloadUI}=load('src/download-view.ts',{'./bridge':{bridge:{}},'./install-view':{InstallUI:class{active(){return false}view(){return ''}}}});
+ const ui=new DownloadUI(()=>{},()=>{},()=>false);
+ const task={id:'old-download',stage:'ready',version:'19.39161.4',assetName:'Claude-win-x64.msix',downloaded:100,total:100};
+ ui.data.task=task;
+ ui.data.release={version:task.version,checkedAt:1,assets:[{platform:'windows',architecture:'x64',name:task.assetName,size:100}]};
+ ui.install.state={stage:'installed',taskId:task.id,info:{version:task.version,architecture:'x64'}};
+ ui.setSnapshot({installations:[{version:task.version,architecture:'x64',kind:'msix'}]});
+ assert.match(ui.view('windows','x64'),/已是最新版本/);
+ ui.setSnapshot({installations:[]});
+ const html=ui.view('windows','x64');
+ assert.doesNotMatch(html,/已是最新版本|已安装更新|此安装包对应的版本已安装/);
+ assert.match(html,/未检测到安装/);
+ assert.match(html, /data-native="package-download"\s*>下载安装包/);
+ assert.match(html, /data-native="install-prepare"\s*>检查并安装/);
+});
+
+test('older installation and different architecture never inherit previous success',()=>{
+ const {DownloadUI}=load('src/download-view.ts',{'./bridge':{bridge:{}},'./install-view':{InstallUI:class{active(){return false}view(){return ''}}}});
+ const ui=new DownloadUI(()=>{},()=>{},()=>false);
+ const task={id:'old',stage:'ready',version:'6.20.1',assetName:'Claude-win-x64.msix',downloaded:100,total:100};
+ ui.data.task=task;
+ ui.data.release={version:task.version,checkedAt:1,assets:[{platform:'windows',architecture:'x64',name:task.assetName,size:100}]};
+ ui.install.state={stage:'installed',taskId:task.id,info:{version:task.version,architecture:'x64'}};
+ ui.setSnapshot({installations:[{version:'6.19.0',architecture:'x64',kind:'msix'}]});
+ assert.match(ui.view('windows','x64'),/发现新版本/);
+ assert.equal(ui.taskInstalled(task),false);
+ ui.setSnapshot({installations:[{version:task.version,architecture:'arm64',kind:'msix'}]});
+ assert.doesNotMatch(ui.view('windows','x64'),/已是最新版本/);
+ assert.equal(ui.taskInstalled(task),false);
+ ui.setSnapshot(null);
+ assert.doesNotMatch(ui.view('windows','x64'),/已是最新版本|未检测到安装/);
+ assert.match(ui.view('windows','x64'),/本机安装状态待确认/);
+});
+
+test('manual version check refreshes local installation even if release request fails',async()=>{
+ const calls=[];
+ const bridge={checkRelease:async()=>{calls.push('remote');throw Error('offline')}};
+ const {DownloadUI}=load('src/download-view.ts',{'./bridge':{bridge},'./install-view':{InstallUI:class{active(){return false}view(){return ''}}}});
+ const ui=new DownloadUI(()=>{},()=>{},()=>false,()=> 'windows',async()=>{calls.push('local');ui.setSnapshot({installations:[]})});
+ await ui.check();
+ assert.deepEqual(calls,['local','remote']);
+ assert.equal(ui.checking,false);
+ assert.match(ui.view('windows','x64'),/未检测到安装/);
+});
+
+test('installation history is not presented as current success after uninstall or failed detection',()=>{
+ const s=setup(false);
+ s.ui.state={...ready,stage:'installed',message:'已检测到目标版本，安装结果已确认。'};
+ assert.match(s.ui.view(true),/安装已确认/);
+ assert.match(s.ui.view(false),/安装记录/);
+ assert.doesNotMatch(s.ui.view(false),/安装已确认|已检测到目标版本/);
+ assert.match(s.ui.view(null),/本机安装状态待确认/);
+});
+
+test('restart after uninstall retains cached package without automatically reinstalling',async()=>{
+ global.window={setInterval(){}};
+ const task={id:'previous-download',stage:'unverified',version:'19.39161.4',assetName:'Claude-win-x64.msix',downloaded:100,total:100};
+ let prepares=0;
+ class InstallUI {
+  state=null; active(){return false} view(){return ''}
+  async init(){this.state={stage:'installed',taskId:task.id,info:{version:task.version,architecture:'x64'}}}
+  async action(){prepares++}
+ }
+ const bridge={onTask:async()=>{},downloads:async()=>({task}),verify:async()=>({...task,stage:'ready'})};
+ const {DownloadUI}=load('src/download-view.ts',{'./bridge':{bridge},'./install-view':{InstallUI}});
+ const ui=new DownloadUI(()=>{},()=>{},()=>false);
+ ui.setSnapshot({installations:[]}); await ui.init();
+ assert.equal(prepares,0); assert.equal(ui.data.task.stage,'ready');
+ assert.equal(ui.taskInstalled(ui.data.task),false);
+ assert.match(ui.taskView(ui.data.task),/检查并安装/);
 });

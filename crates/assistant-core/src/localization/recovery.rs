@@ -136,6 +136,10 @@ impl Localizer {
     }
     pub(super) fn validate_copy(&self, dir: &Path) -> Result<LocalState> {
         let state = self.validate_copy_files(dir)?;
+        #[cfg(target_os = "macos")]
+        if let Some(bundle) = CopyLayout::at(dir).bundle {
+            crate::macos::verify_copy_launch_policy(&bundle)?;
+        }
         for (name, expected) in SCRIPTS {
             ensure!(
                 fs::read(dir.join("cn-runtime").join(name))? == *expected,

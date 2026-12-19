@@ -346,6 +346,7 @@ ConvertTo-Json -InputObject $paths -Compress
             #[cfg(target_os = "macos")]
             {
                 crate::macos::copy_bundle(source_root, &staging.join("Claude.app"))?;
+                crate::macos::clear_copy_quarantine(&staging.join("Claude.app"))?;
                 ensure!(
                     !self.cancel.load(Ordering::Acquire),
                     "副本制作已取消，暂存目录保留"
@@ -500,13 +501,7 @@ ConvertTo-Json -InputObject $paths -Compress
                 && digest(&layout.resources.join("app.asar"))? == state.app_hash,
             "副本文件已变化，请重新制作"
         );
-        #[cfg(target_os = "macos")]
-        let node = ["/opt/homebrew/bin/node", "/usr/local/bin/node"]
-            .into_iter()
-            .find(|p| Path::new(p).is_file())
-            .unwrap_or("node");
-        #[cfg(not(target_os = "macos"))]
-        let node = "node";
+        let (node, _) = crate::node_runtime::find_ready(&self.root)?;
         let mut command = std::process::Command::new(node);
         #[cfg(windows)]
         {
@@ -532,7 +527,7 @@ ConvertTo-Json -InputObject $paths -Compress
             .stderr(log);
         let mut child = command
             .spawn()
-            .context("未找到 Node.js，请安装 Node 22 或更新版本；当前开发版尚未内置运行时")?;
+            .context("Node.js 启动失败，请重试准备运行环境")?;
         let deadline = Instant::now() + Duration::from_secs(65);
         let success = loop {
             if let Some(status) = child.try_wait()? {
@@ -545,7 +540,15 @@ ConvertTo-Json -InputObject $paths -Compress
             }
             std::thread::sleep(Duration::from_millis(100));
         };
-        ensure!(success,"中文启动未确认，请查看数据目录 localization-launch.log；副本可能已启动，请先退出后重试");
+        ensure!(
+            success,
+            "{}",
+            if cfg!(target_os = "macos") {
+                "中文启动未确认，请查看数据目录 localization-launch.log；macOS 可能因签名权限或隔离属性拒绝启动，请退出 Claude 并重新制作中文副本后重试"
+            } else {
+                "中文启动未确认，请查看数据目录 localization-launch.log；副本可能已启动，请先退出后重试"
+            }
+        );
         state.stage = "launched".into();
         state.message = "受管副本启动与汉化页面注入已确认。请在窗口中核对中文覆盖情况。".into();
         self.save(&state)?;

@@ -32,6 +32,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: node --test tests/update-flow.test.cjs
+      - run: node --test tests/localization-launch.test.cjs
       - run: cargo test -p assistant-core --locked
       - run: npm run desktop:build -- --target ${{ matrix.target }} --bundles app --config '{"bundle":{"active":true}}'
       - name: Preserve application permissions and framework links
